@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dad's To-Do List</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #1a1a2e;
+            color: #e0e0e0;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            text-align: center;
+            padding: 40px 20px 20px;
+            position: sticky;
+            top: 0;
+            background: linear-gradient(to bottom, #1a1a2e 80%, transparent);
+            z-index: 10;
+        }
+
+        .header h1 {
+            font-family: 'Caveat', cursive;
+            font-size: 3rem;
+            color: #f5c542;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .header p {
+            font-size: 0.95rem;
+            color: #888;
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        .controls {
+            text-align: center;
+            padding: 10px 20px 20px;
+            position: sticky;
+            top: 110px;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .controls button {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #startBtn {
+            background: #f5c542;
+            color: #1a1a2e;
+        }
+        #startBtn:hover { background: #ffd666; transform: scale(1.05); }
+
+        #resetBtn {
+            background: #444;
+            color: #ccc;
+        }
+        #resetBtn:hover { background: #555; }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #888;
+            font-size: 0.85rem;
+        }
+
+        .speed-control input[type="range"] {
+            width: 100px;
+            accent-color: #f5c542;
+        }
+
+        .stats {
+            text-align: center;
+            padding: 0 20px 20px;
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat .number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #f5c542;
+            font-family: 'Caveat', cursive;
+        }
+
+        .stat .label {
+            font-size: 0.75rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .task-container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 0 20px 100px;
+        }
+
+        .task {
+            background: #16213e;
+            border-left: 4px solid #f5c542;
+            border-radius: 0 8px 8px 0;
+            padding: 14px 18px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            animation: slideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .task.completed {
+            border-left-color: #2ecc71;
+            opacity: 0.5;
+        }
+
+        .task.completed .task-text {
+            text-decoration: line-through;
+            color: #666;
+        }
+
+        .task.active {
+            border-left-color: #e74c3c;
+            background: #1a2744;
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.1);
+        }
+
+        .task.interrupted {
+            border-left-color: #e67e22;
+        }
+
+        .task-depth {
+            font-size: 0.7rem;
+            color: #555;
+            min-width: 24px;
+            text-align: center;
+            padding-top: 2px;
+            font-family: monospace;
+        }
+
+        .task-text {
+            flex: 1;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .task-text .reason {
+            display: block;
+            font-size: 0.8rem;
+            color: #e74c3c;
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        .task-status {
+            font-size: 1.2rem;
+            min-width: 24px;
+            text-align: center;
+        }
+
+        .thought-bubble {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(22, 33, 62, 0.95);
+            border: 1px solid #333;
+            border-radius: 16px;
+            padding: 14px 24px;
+            font-family: 'Caveat', cursive;
+            font-size: 1.3rem;
+            color: #f5c542;
+            z-index: 20;
+            text-align: center;
+            max-width: 90%;
+            backdrop-filter: blur(10px);
+            transition: opacity 0.3s;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-30px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 40px 20px;
+            color: #444;
+            font-size: 0.8rem;
+        }
+
+        .footer a { color: #f5c542; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📋 Dad's To-Do List</h1>
+        <p>Inspired by Hal from Malcolm in the Middle — "I'll just fix this lightbulb real quick"</p>
+    </div>
+
+    <div class="controls">
+        <button id="startBtn">▶ Start My Day</button>
+        <button id="resetBtn">🔄 Reset</button>
+        <div class="speed-control">
+            <span>Speed:</span>
+            <input type="range" id="speedSlider" min="1" max="10" value="5">
+            <span id="speedLabel">5x</span>
+        </div>
+    </div>
+
+    <div class="stats">
+        <div class="stat">
+            <div class="number" id="totalTasks">0</div>
+            <div class="label">Tasks Created</div>
+        </div>
+        <div class="stat">
+            <div class="number" id="completedTasks">0</div>
+            <div class="label">Completed</div>
+        </div>
+        <div class="stat">
+            <div class="number" id="depthStat">0</div>
+            <div class="label">Layers Deep</div>
+        </div>
+        <div class="stat">
+            <div class="number" id="originalTask">—</div>
+            <div class="label">Original Task</div>
+        </div>
+    </div>
+
+    <div class="task-container" id="taskContainer"></div>
+    <div class="thought-bubble" id="thoughtBubble" style="opacity: 0;"></div>
+
+    <div class="footer">
+        <p>Every dad knows: no task is ever just one task.</p>
+        <p style="margin-top: 8px;">
+            <a href="https://www.youtube.com/watch?v=AbSehcT19u0" target="_blank">Watch the original Hal scene</a>
+        </p>
+    </div>
+
+    <script>
+    const TASK_CHAINS = [
+        {
+            starter: "Change the lightbulb in the kitchen",
+            chain: [
+                { task: "Get the step ladder from the garage", reason: "Can't reach the fixture..." },
+                { task: "Move the bikes blocking the ladder", reason: "The ladder is buried behind bikes..." },
+                { task: "Fix the flat tire on the kid's bike", reason: "Wait, this tire is completely flat..." },
+                { task: "Find the tire pump", reason: "Need to pump this tire but where's the pump..." },
+                { task: "Clean out the storage shelf to find the pump", reason: "It's somewhere in this mess..." },
+                { task: "Take out the old paint cans", reason: "These are blocking everything..." },
+                { task: "Check if the paint is still good for touch-ups", reason: "Actually, the hallway DOES need touch-ups..." },
+                { task: "Patch the hole in the hallway wall first", reason: "Can't paint over a hole..." },
+                { task: "Go to Home Depot for spackle", reason: "We're out of spackle..." },
+                { task: "Fix the car's check engine light before driving", reason: "That light's been on for a week..." },
+                { task: "Find the OBD2 scanner in the junk drawer", reason: "Let me just scan the code real quick..." },
+                { task: "Organize the junk drawer", reason: "I can't find ANYTHING in here..." },
+                { task: "Get a drawer organizer from the closet", reason: "There was one in here somewhere..." },
+                { task: "Rehang the closet door that fell off the track", reason: "Oh come on, this door again?!" },
+            ]
+        },
+        {
+            starter: "Mow the lawn before it rains",
+            chain: [
+                { task: "Fill up the mower with gas", reason: "Tank is bone dry..." },
+                { task: "Find the gas can in the shed", reason: "It's in the shed somewhere..." },
+                { task: "Fix the shed door latch", reason: "This door won't stay shut again..." },
+                { task: "Get the WD-40 from under the sink", reason: "This latch just needs some lube..." },
+                { task: "Fix the leaky pipe under the sink", reason: "Why is it wet under here?!" },
+                { task: "Turn off the water main", reason: "Need to shut off the water first..." },
+                { task: "Clear the stuff blocking the water main", reason: "Who put all this here?!" },
+                { task: "Move the kid's toys from the utility room", reason: "There are toys EVERYWHERE..." },
+                { task: "Fix the toy box lid that broke", reason: "This is why toys are everywhere..." },
+                { task: "Find the wood glue", reason: "Just need a little glue..." },
+                { task: "Clean up the workbench to find anything", reason: "This bench is a disaster zone..." },
+                { task: "Put away the Christmas decorations still on the bench", reason: "It's MARCH. These need to go up." },
+                { task: "Fix the attic ladder pull-down", reason: "The cord snapped last time..." },
+                { task: "Find a replacement cord at the hardware store", reason: "Don't have the right size..." },
+            ]
+        },
+        {
+            starter: "Hang the shelf my wife asked about 3 weeks ago",
+            chain: [
+                { task: "Find the stud finder", reason: "Can't just guess where the studs are..." },
+                { task: "Replace the dead batteries in the stud finder", reason: "Of course the batteries are dead..." },
+                { task: "Check the battery drawer", reason: "We keep batteries somewhere..." },
+                { task: "Go buy AA batteries", reason: "We're completely out. Again." },
+                { task: "Find the car keys", reason: "Where did I put my keys?!" },
+                { task: "Check the jacket from yesterday", reason: "I think they're in my coat pocket..." },
+                { task: "Move the laundry pile on the coat rack", reason: "Can't get to the jacket..." },
+                { task: "Start a load of laundry since it's piled up", reason: "This is getting out of hand..." },
+                { task: "Clean the lint trap that's completely full", reason: "This is a fire hazard..." },
+                { task: "Vacuum behind the dryer", reason: "There's lint EVERYWHERE back here..." },
+                { task: "Fix the vacuum that lost suction", reason: "This vacuum is useless right now..." },
+                { task: "Order a replacement vacuum belt online", reason: "The belt is totally shredded..." },
+                { task: "Reset the WiFi router first", reason: "Internet is down. Of course." },
+                { task: "Call the ISP about the intermittent outages", reason: "This keeps happening..." },
+            ]
+        },
+        {
+            starter: "Fix the dripping bathroom faucet",
+            chain: [
+                { task: "Get the wrench set from the toolbox", reason: "Need the right size wrench..." },
+                { task: "Find where the toddler hid the toolbox", reason: "It was RIGHT HERE yesterday..." },
+                { task: "Check behind the couch", reason: "Everything ends up behind the couch..." },
+                { task: "Pull out the couch to look", reason: "Can't see back there..." },
+                { task: "Clean up the horrifying mess behind the couch", reason: "Oh my god. Cheerios. So many cheerios." },
+                { task: "Get the vacuum... which is in the closet upstairs", reason: "Need to vacuum this up..." },
+                { task: "Fix the baby gate blocking the stairs", reason: "This gate is hanging by one screw..." },
+                { task: "Find the right screwdriver", reason: "Need a Phillips head..." },
+                { task: "Sharpen the stripped screwdriver bit", reason: "Every bit in this house is stripped..." },
+                { task: "Buy a new screwdriver set", reason: "These are all useless..." },
+                { task: "First, check if Amazon order arrived", reason: "Actually I think I ordered some..." },
+                { task: "Bring in all the packages from the porch", reason: "There are 6 packages out there..." },
+                { task: "Break down the pile of cardboard boxes", reason: "The recycling is overflowing..." },
+                { task: "Take the recycling out since it's pickup day", reason: "Oh no, the truck comes in 20 minutes!" },
+            ]
+        },
+        {
+            starter: "Put together the kid's new bookshelf",
+            chain: [
+                { task: "Clear a space in the kid's room", reason: "There's no floor space in here..." },
+                { task: "Pick up all the Legos", reason: "Stepped on one. STEPPED ON ONE." },
+                { task: "Find the Lego storage bin", reason: "We have a bin for these somewhere..." },
+                { task: "Fix the cracked storage bin lid", reason: "The lid snapped clean off..." },
+                { task: "Super glue from the kitchen drawer", reason: "Quick fix..." },
+                { task: "Clean up the super glue spill on the counter", reason: "It dripped. It's everywhere." },
+                { task: "Get the acetone to dissolve the glue", reason: "This isn't coming off with water..." },
+                { task: "Run to the store for acetone", reason: "We don't have any..." },
+                { task: "Get gas first, car is on empty", reason: "The gas light has been on since yesterday..." },
+                { task: "Find the wallet", reason: "Can't buy anything without it..." },
+                { task: "Check the diaper bag", reason: "Last place I had it was..." },
+                { task: "Restock the diaper bag while it's open", reason: "We're low on wipes and diapers..." },
+                { task: "Change the baby first", reason: "Speaking of diapers... oh no." },
+                { task: "Give the baby a bath — it's a blowout", reason: "This is... this is bad." },
+            ]
+        }
+    ];
+
+    const THOUGHTS = [
+        "This'll just take a second...",
+        "While I'm here, I might as well...",
+        "Oh no. Oh no no no.",
+        "How hard can it be?",
+        "I'll get back to the other thing after this.",
+        "My wife is going to ask about the shelf.",
+        "I swear I started with ONE task.",
+        "What was I originally doing?",
+        "Maybe I should just sit down.",
+        "This is fine. Everything is fine.",
+        "I've been \"fixing one thing\" for 4 hours.",
+        "The kids are suspiciously quiet...",
+        "I just need five minutes. FIVE MINUTES.",
+        "Narrator: He did not, in fact, finish.",
+        "I'm not procrastinating. This is all NECESSARY.",
+        "I'm one task away from being done. Always one task away.",
+        "Remember when weekends were relaxing?",
+        "This is basically CrossFit, right?",
+        "I'll finish the original task by... Monday?",
+        "Who designed this house?!",
+    ];
+
+    let state = {
+        running: false,
+        tasks: [],
+        totalCreated: 0,
+        totalCompleted: 0,
+        maxDepth: 0,
+        currentChain: null,
+        chainIndex: 0,
+        timer: null,
+        originalTask: "—",
+    };
+
+    const container = document.getElementById('taskContainer');
+    const thoughtBubble = document.getElementById('thoughtBubble');
+    const startBtn = document.getElementById('startBtn');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedLabel = document.getElementById('speedLabel');
+
+    speedSlider.addEventListener('input', () => {
+        speedLabel.textContent = speedSlider.value + 'x';
+        if (state.running) {
+            clearTimeout(state.timer);
+            tick();
+        }
+    });
+
+    function getDelay() {
+        return Math.max(400, 2500 - (speedSlider.value * 200));
+    }
+
+    function showThought(text) {
+        thoughtBubble.textContent = text;
+        thoughtBubble.style.opacity = 1;
+        setTimeout(() => { thoughtBubble.style.opacity = 0; }, 3000);
+    }
+
+    function updateStats() {
+        document.getElementById('totalTasks').textContent = state.totalCreated;
+        document.getElementById('completedTasks').textContent = state.totalCompleted;
+        document.getElementById('depthStat').textContent = state.maxDepth;
+        document.getElementById('originalTask').textContent = state.originalTask;
+    }
+
+    function addTaskEl(task, depth, reason, status = 'active') {
+        const el = document.createElement('div');
+        el.className = `task ${status}`;
+        el.innerHTML = `
+            <div class="task-depth">${depth > 0 ? '↳'.repeat(Math.min(depth, 5)) : '★'}</div>
+            <div class="task-text">
+                ${task}
+                ${reason ? `<span class="reason">"${reason}"</span>` : ''}
+            </div>
+            <div class="task-status">${status === 'active' ? '🔨' : status === 'completed' ? '✅' : '⏸️'}</div>
+        `;
+        container.prepend(el);
+        return el;
+    }
+
+    function markInterrupted(el) {
+        el.className = 'task interrupted';
+        el.querySelector('.task-status').textContent = '⏸️';
+    }
+
+    function markCompleted(el) {
+        el.className = 'task completed';
+        el.querySelector('.task-status').textContent = '✅';
+    }
+
+    function startChain() {
+        const chain = TASK_CHAINS[Math.floor(Math.random() * TASK_CHAINS.length)];
+        state.currentChain = chain;
+        state.chainIndex = 0;
+        state.originalTask = chain.starter.substring(0, 20) + '...';
+
+        state.totalCreated++;
+        const el = addTaskEl(chain.starter, 0, null, 'active');
+        state.tasks.push({ el, depth: 0 });
+        state.maxDepth = 0;
+        updateStats();
+
+        showThought("This'll just take a second...");
+    }
+
+    function tick() {
+        if (!state.running) return;
+
+        const chain = state.currentChain;
+
+        if (state.chainIndex < chain.chain.length) {
+            // Interrupt current task
+            const current = state.tasks[state.tasks.length - 1];
+            markInterrupted(current.el);
+
+            // Add new task
+            const next = chain.chain[state.chainIndex];
+            state.chainIndex++;
+            state.totalCreated++;
+
+            const depth = state.chainIndex;
+            if (depth > state.maxDepth) state.maxDepth = depth;
+
+            const el = addTaskEl(next.task, depth, next.reason, 'active');
+            state.tasks.push({ el, depth });
+
+            if (Math.random() < 0.4) {
+                showThought(THOUGHTS[Math.floor(Math.random() * THOUGHTS.length)]);
+            }
+
+            updateStats();
+            state.timer = setTimeout(tick, getDelay());
+        } else {
+            // Unwind: complete tasks back up
+            unwind();
+        }
+    }
+
+    function unwind() {
+        if (!state.running || state.tasks.length === 0) {
+            // Chain done — start a new one after a pause
+            if (state.running) {
+                showThought("Okay, what's next on the list? ...oh no.");
+                state.timer = setTimeout(() => {
+                    if (state.running) {
+                        startChain();
+                        state.timer = setTimeout(tick, getDelay());
+                    }
+                }, getDelay() * 2);
+            }
+            return;
+        }
+
+        const task = state.tasks.pop();
+        markCompleted(task.el);
+        state.totalCompleted++;
+        updateStats();
+
+        if (state.tasks.length === 0) {
+            showThought("Wait... what was I doing originally? 🤔");
+        }
+
+        state.timer = setTimeout(unwind, getDelay() * 0.6);
+    }
+
+    startBtn.addEventListener('click', () => {
+        if (state.running) {
+            state.running = false;
+            clearTimeout(state.timer);
+            startBtn.textContent = '▶ Resume';
+        } else {
+            state.running = true;
+            startBtn.textContent = '⏸ Pause';
+            if (state.tasks.length === 0) {
+                startChain();
+                state.timer = setTimeout(tick, getDelay());
+            } else {
+                state.timer = setTimeout(tick, getDelay());
+            }
+        }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+        state.running = false;
+        clearTimeout(state.timer);
+        state.tasks = [];
+        state.totalCreated = 0;
+        state.totalCompleted = 0;
+        state.maxDepth = 0;
+        state.currentChain = null;
+        state.chainIndex = 0;
+        state.originalTask = "—";
+        container.innerHTML = '';
+        startBtn.textContent = '▶ Start My Day';
+        thoughtBubble.style.opacity = 0;
+        updateStats();
+    });
+    </script>
+</body>
+</html>
